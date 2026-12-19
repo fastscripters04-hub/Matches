@@ -11,9 +11,10 @@ const V = document.getElementById('video');
 const P = document.getElementById('player');
 
 function cleanupPlayers() {
-  if (hlsPlayer) { try { hlsPlayer.destroy(); } catch (_) {} hlsPlayer = null; }
-  if (shakaPlayer) { try { shakaPlayer.destroy(); } catch (_) {} shakaPlayer = null; }
+  if (hlsPlayer) { try { hlsPlayer.stopLoad(); } catch (_) {} try { hlsPlayer.detachMedia(); } catch (_) {} try { hlsPlayer.destroy(); } catch (_) {} hlsPlayer = null; }
+  if (shakaPlayer) { try { shakaPlayer.unload(); } catch (_) {} try { shakaPlayer.detach(); } catch (_) {} try { shakaPlayer.destroy(); } catch (_) {} shakaPlayer = null; }
   try { V.pause(); } catch (_) {}
+  try { V.src = ''; } catch (_) {}
   V.removeAttribute('src');
   try { V.load(); } catch (_) {}
 }
@@ -27,8 +28,9 @@ function panel(show, icon, msg, sub) {
   document.getElementById('pPanelSub').textContent = sub || '';
 }
 
-function openPlayer(m, trigger) {
+function openPlayer(m, trigger, preferredBrand) {
   cur = m;
+  cur._preferredBrand = preferredBrand && preferredBrand !== 'all' ? preferredBrand : null;
   failed.clear(); failCount = 0;
   playerTrigger = trigger || document.activeElement;
   P.classList.remove('hidden');
@@ -36,11 +38,13 @@ function openPlayer(m, trigger) {
   document.getElementById('pTitle').textContent = m.title;
   document.getElementById('pSub').textContent = `${m.category || 'Sports'} • ${m.streams.length} streams`;
   document.getElementById('pLive').classList.toggle('hidden', m.status !== 'live');
-  const first = [...m.brands][0];
+  const first = cur._preferredBrand || [...m.brands][0];
   document.getElementById('pBrand').innerHTML = first ? mark(first, 'w-full h-full') : '';
   document.getElementById('pBrand').style.background = first ? BRANDS[first].bg : '#111';
   renderStreams();
-  const idx = m.streams.findIndex(s => s.url);
+  let idx = -1;
+  if (cur._preferredBrand) idx = m.streams.findIndex(s => s.brand === cur._preferredBrand && s.url);
+  if (idx < 0) idx = m.streams.findIndex(s => s.url);
   selectStream(idx < 0 ? 0 : idx);
   setTimeout(() => document.getElementById('pBack').focus(), 50);
 }
@@ -52,8 +56,8 @@ function renderStreams() {
   cur.streams.forEach((s, i) => {
     const b = document.createElement('button');
     const bad = failed.has(i);
-    b.className = `shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px] font-semibold transition active:scale-95 ${i === curStream ? 'border-rose-500/70 ring-2 ring-rose-400/70 bg-rose-500/10' : bad ? 'border-red-500/40 bg-red-500/10 opacity-60' : 'border-white/10 bg-white/[0.06] hover:border-white/25'}`;
-    b.innerHTML = `${s.brand ? `<span class="w-5 h-5 rounded p-0.5" style="background:${BRANDS[s.brand].bg}">${mark(s.brand, 'w-full h-full')}</span>` : ''}<span class="${bad ? 'line-through' : ''}">${esc(s.name)}</span><span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${s.type === 'mpd' ? 'bg-purple-500/15 text-purple-300' : 'bg-blue-500/15 text-blue-300'}">${esc((s.type || '').toUpperCase())}</span>${bad ? '⚠' : ''}`;
+    b.className = `shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${i === curStream ? 'border-rose-500/70 ring-2 ring-rose-400/70 bg-rose-500/10' : bad ? 'border-red-500/40 bg-red-500/10 opacity-60' : 'border-white/10 bg-white/[0.06] hover:border-white/25'}`;
+    b.innerHTML = `${s.brand ? `<span class="w-4 h-4 rounded p-0.5" style="background:${BRANDS[s.brand].bg}">${mark(s.brand, 'w-full h-full')}</span>` : ''}<span class="${bad ? 'line-through' : ''} max-w-[130px] truncate">${esc(s.name)}</span><span class="text-[8px] font-bold px-1 py-0.5 rounded ${s.type === 'mpd' ? 'bg-purple-500/15 text-purple-300' : 'bg-blue-500/15 text-blue-300'}">${esc((s.type || '').toUpperCase())}</span>${bad ? '⚠' : ''}`;
     b.onclick = () => selectStream(i);
     box.appendChild(b);
   });
@@ -92,6 +96,7 @@ function selectStream(i) {
   cleanupPlayers();
   panel(false);
   document.getElementById('pBuffer').classList.remove('hidden');
+  document.getElementById('pTime').textContent = '● LIVE';
 
   if (!s.url) {
     hideBuffer();
@@ -102,10 +107,13 @@ function selectStream(i) {
   const isDash = s.type === 'mpd' || cleanUrl.endsWith('.mpd');
   const isHls = s.type === 'm3u8' || cleanUrl.endsWith('.m3u8');
 
-  if (isDash) playDash(s.url, s);
-  else if (isHls) playHls(s.url);
-  else playHls(s.url);
-}function playHls(url) {
+  setTimeout(() => {
+    if (isDash) playDash(s.url, s);
+    else if (isHls) playHls(s.url);
+    else playHls(s.url);
+  }, 120);
+}
+  function playHls(url) {
   if (window.Hls && Hls.isSupported()) {
     hlsPlayer = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 90 });
     hlsPlayer.loadSource(url);
@@ -243,7 +251,21 @@ function syncMuteIcon() {
 document.getElementById('pMute').onclick = () => { V.muted = !V.muted; syncMuteIcon(); };
 V.onvolumechange = syncMuteIcon;
 syncMuteIcon();
-document.getElementById('pFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : P.requestFullscreen().catch(() => {}); };
+
+document.getElementById('pFull').onclick = async () => {
+  try {
+    if (document.fullscreenElement) {
+      if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch(_){} }
+      await document.exitFullscreen();
+    } else {
+      await P.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) {
+        try { await screen.orientation.lock('landscape'); } catch (_) {}
+      }
+    }
+  } catch (_) { toast('Fullscreen fail'); }
+};
+
 document.getElementById('pPip').onclick = async () => {
   try { document.pictureInPictureElement ? await document.exitPictureInPicture() : await V.requestPictureInPicture(); }
   catch (_) { toast('PiP supported nahi'); }
@@ -262,4 +284,3 @@ document.addEventListener('keydown', e => {
 if (window.Atlas) window.Atlas.openPlayer = openPlayer;
 
 })();
-  
