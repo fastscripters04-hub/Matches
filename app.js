@@ -158,21 +158,19 @@ const NORM = {
 
   willow: d => (d.Matches || []).map(e => {
     const st = [];
+    const seen = new Set();
     const addAny = src => {
       if (!src) return;
-      if (typeof src === 'string' && /^https?:\/\//i.test(src)) {
-        st.push({ name: 'Stream', url: src, type: detectType(src), kidkey: e.drm_key || '' });
-      } else if (Array.isArray(src)) {
-        src.forEach((u, idx) => {
-          if (typeof u === 'string' && /^https?:\/\//i.test(u))
-            st.push({ name: 'Server ' + (idx + 1), url: u, type: detectType(u), kidkey: e.drm_key || '' });
-        });
-      } else if (typeof src === 'object') {
-        Object.entries(src).forEach(([name, u]) => {
-          if (typeof u === 'string' && /^https?:\/\//i.test(u))
-            st.push({ name, url: u, type: detectType(u), kidkey: e.drm_key || '' });
-        });
-      }
+      const pushOne = (name, u) => {
+        if (typeof u !== 'string' || !/^https?:\/\//i.test(u)) return;
+        const key = u.split('?')[0];
+        if (seen.has(key)) return;
+        seen.add(key);
+        st.push({ name: name || 'Stream', url: u, type: detectType(u), kidkey: e.drm_key || '' });
+      };
+      if (typeof src === 'string') pushOne('Stream', src);
+      else if (Array.isArray(src)) src.forEach((u, idx) => pushOne('Server ' + (idx + 1), u));
+      else if (typeof src === 'object') Object.entries(src).forEach(([name, u]) => pushOne(name, u));
     };
     addAny(e.stream_url_alpha);
     addAny(e.stream_url_bravo);
@@ -222,7 +220,14 @@ function merge(list) {
       if (u && !g.streams.has(u)) g.streams.set(u, { ...s, brand: b });
     });
   });
-  return [...map.values()].map(g => ({ ...g, streams: [...g.streams.values()] }));
+  return [...map.values()].map(g => {
+    const arr = [...g.streams.values()];
+    arr.sort((a, b) => {
+      if ((a.brand || '') !== (b.brand || '')) return (a.brand ? 0 : 1) - (b.brand ? 0 : 1);
+      return (a.type === 'mpd' ? 0 : 1) - (b.type === 'mpd' ? 0 : 1);
+    });
+    return { ...g, streams: arr };
+  });
 }
 
 function parseTime(t) {
@@ -347,7 +352,9 @@ function updateWatchUI() {
   w.classList.toggle('flex', WATCH.size > 0);
 }
 function openPlayerFromCard(m, el) {
-  if (window.Atlas && typeof window.Atlas.openPlayer === 'function') window.Atlas.openPlayer(m, el);
+  if (window.Atlas && typeof window.Atlas.openPlayer === 'function') {
+    window.Atlas.openPlayer(m, el, activeBrand);
+  }
 }
 function render() {
   const grid = document.getElementById('grid'), empty = document.getElementById('empty');
@@ -498,3 +505,4 @@ return {
 };
 
 })();
+  
