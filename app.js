@@ -2,7 +2,6 @@ window.Atlas = (function () {
 'use strict';
 
 const DEV_MODE = false;
-
 const IS_DEV = DEV_MODE || location.search.includes('dev=1') || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,7 +15,6 @@ const fetchJson = (url, ms = 8000) => {
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 };
 
-/* ================= DEVTOOLS GUARD ================= */
 function initGuard() {
   if (IS_DEV) return;
   if (location.protocol === 'http:') {
@@ -24,9 +22,7 @@ function initGuard() {
     return;
   }
   if (!window.isSecureContext) return;
-
   document.addEventListener('contextmenu', e => e.preventDefault());
-
   window.addEventListener('keydown', e => {
     const k = (e.key || '').toLowerCase();
     const blocked = e.key === 'F12' ||
@@ -35,11 +31,9 @@ function initGuard() {
       (e.metaKey && e.altKey && ['i','j','c','k'].includes(k));
     if (blocked) { e.preventDefault(); e.stopPropagation(); return false; }
   }, true);
-
   try {
     ['log','info','warn','error','debug','table','dir','dirxml','trace','clear','group','groupEnd','time','timeEnd','profile','profileEnd','count','assert'].forEach(m => { try { console[m] = () => {}; } catch(_) {} });
   } catch(_) {}
-
   let flagged = false;
   const check = () => {
     const wDiff = Math.abs(window.outerWidth - window.innerWidth);
@@ -60,13 +54,11 @@ function initGuard() {
   };
   setInterval(check, 1000);
   window.addEventListener('resize', check);
-
   setInterval(() => {
     const start = performance.now();
     debugger;
     if (performance.now() - start > 120) { flagged = true; check(); }
   }, 4000);
-
   if (window.top !== window.self) {
     try { window.top.location = window.self.location; } catch(_) { document.body.innerHTML = ''; }
   }
@@ -80,7 +72,6 @@ const SVG = {
   hotstar: `<svg viewBox="0 0 64 64" class="w-full h-full"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#85DAFF"/><stop offset="1" stop-color="#0064FF"/></linearGradient></defs><path d="M32 10 L36 24 L50 28 L36 32 L32 46 L28 32 L14 28 L28 24 Z" fill="url(#hg)"/><text x="32" y="57" text-anchor="middle" font-family="Outfit,Arial" font-weight="800" font-size="11" fill="#fff">Hotstar</text></svg>`,
   fancode: `<svg viewBox="0 0 64 64" class="w-full h-full"><path d="M26 20 L44 30 L26 40 Z" fill="#1CE783"/><text x="32" y="54" text-anchor="middle" font-family="Outfit,Arial" font-weight="800" font-size="11" fill="#fff" letter-spacing=".5">FANCODE</text></svg>`
 };
-
 const BRANDS = {
   willow: { name: 'Willow', img: R + 'united-states/willow-us.png', bg: 'linear-gradient(160deg,#062b22,#04150f)' },
   fox: { name: 'Fox', img: R + 'united-states/fox-sports-1-us.png', bg: 'linear-gradient(160deg,#001a3d,#000c1f)' },
@@ -93,7 +84,6 @@ const BRANDS = {
   peacock: { name: 'Peacock', svg: SVG.peacock, bg: 'linear-gradient(160deg,#0a0714,#000)' },
   paramount: { name: 'Paramount+', img: R + 'united-states/paramount-plus-us.png', bg: 'linear-gradient(160deg,#001a3d,#000a1f)' }
 };
-
 const mark = (id, cls) => {
   const b = BRANDS[id];
   if (!b) return '';
@@ -101,7 +91,6 @@ const mark = (id, cls) => {
     ? `<span class="${cls} block">${b.svg}</span>`
     : `<img src="${safeUrl(b.img)}" alt="${esc(b.name)}" class="${cls} object-contain" loading="lazy" onerror="this.style.display='none'">`;
 };
-
 const detectBrand = (s, src) => {
   const n = (s.name || '').toUpperCase();
   if (n.includes('WILLOW')) return 'willow';
@@ -134,7 +123,6 @@ const teamKey = n => {
   const m = (n || '').match(/(.+?)\s+vs\.?\s+(.+?)(?:\s*[-–]\s*\d|\s*$)/i);
   return m ? [normTeam(m[1]), normTeam(m[2])].sort().join('|') : (n || '').toLowerCase().replace(/[^a-z0-9]/g,'');
 };
-
 const detectType = (u, fb) => {
   const c = (u || '').split('?')[0].toLowerCase();
   if (c.endsWith('.mpd')) return 'mpd';
@@ -155,7 +143,6 @@ const NORM = {
       type: detectType(s.link, s.type), kidkey: s.api || ''
     })).filter(s => s.url)
   })),
-
   willow: d => (d.Matches || []).map(e => {
     const st = [];
     const seen = new Set();
@@ -180,7 +167,6 @@ const NORM = {
       time: e.time || '', image: e.cover_image || '', teams: [], streams: st
     };
   }),
-
   monirul: d => (d.matches || []).map(e => ({
     title: e.event_name, category: e.Category, status: normStatus(e.status),
     time: e.eventInfo?.startTime || '', image: e.eventInfo?.event_logo,
@@ -191,7 +177,6 @@ const NORM = {
       kidkey: (s.kid && s.key) ? `${s.kid}:${s.key}` : (s.drm_key || '')
     }))
   })),
-
   sonyliv: d => (d.matches || []).map(e => ({
     title: e.event_name, category: e.event_category,
     status: e.isLive ? 'live' : 'upcoming', time: '', image: e.src, teams: [],
@@ -245,13 +230,83 @@ function countdown(t) {
   const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3);
   return h ? `${h}h ${m}m` : `${m}m`;
 }
+
+/* ================= SLUG / DEEP-LINK ================= */
+// "India vs Sri Lanka" + brand willow → "ind_vs_sl-willow" (ya title se team parts)
+const SHORT = {
+  'INDIA':'ind','IND':'ind','SRI LANKA':'sl','SL':'sl','AUSTRALIA':'aus','AUS':'aus',
+  'NEW ZEALAND':'nz','NZ':'nz','ENGLAND':'eng','ENG':'eng','SOUTH AFRICA':'sa','SA':'sa',
+  'PAKISTAN':'pak','PAK':'pak','WEST INDIES':'wi','WI':'wi','BANGLADESH':'ban','BAN':'ban',
+  'SYDNEY THUNDER':'thu','SYDNEY SIXERS':'six','SYDNEY THUNDER WOMEN':'thu','SYDNEY SIXERS WOMEN':'six'
+};
+const teamShort = t => {
+  const u = (t || '').toUpperCase().trim();
+  if (SHORT[u]) return SHORT[u];
+  return u.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0, 6) || 't';
+};
+const slugForMatch = (m, brand) => {
+  const t = (m.title || '').match(/(.+?)\s+vs\.?\s+(.+?)(?:\s*[-–]|\s*$)/i);
+  let base;
+  if (t) {
+    base = `${teamShort(t[1])}_vs_${teamShort(t[2])}`;
+  } else {
+    base = (m.title || 'match').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0, 40);
+  }
+  const b = brand && brand !== 'all' ? brand : (m._preferredBrand || 'all');
+  return b && b !== 'all' ? `${base}-${b}` : base;
+};
+const parseSlug = slug => {
+  if (!slug) return null;
+  const raw = slug.toLowerCase();
+  // brand suffix: -willow, -tnt, -sky, -fox, -hotstar, -sony, -dazn, -peacock, -paramount, -fancode
+  const knownBrands = Object.keys(BRANDS);
+  let brand = null;
+  let base = raw;
+  for (const b of knownBrands) {
+    if (raw.endsWith('-' + b)) { brand = b; base = raw.slice(0, -(b.length + 1)); break; }
+  }
+  // base is like "ind_vs_sl"
+  const parts = base.split('_vs_');
+  if (parts.length === 2) {
+    const [a, b] = parts;
+    return { teamA: a, teamB: b, brand };
+  }
+  return { titleSlug: base, brand };
+};
+const matchSlugMatch = (m, parsed) => {
+  if (!parsed) return false;
+  if (parsed.teamA && parsed.teamB) {
+    const t = (m.title || '').match(/(.+?)\s+vs\.?\s+(.+?)(?:\s*[-–]|\s*$)/i);
+    if (!t) return false;
+    const a = teamShort(t[1]), b = teamShort(t[2]);
+    const setA = new Set([a, b]);
+    return setA.has(parsed.teamA) && setA.has(parsed.teamB) && parsed.teamA !== parsed.teamB;
+  }
+  if (parsed.titleSlug) {
+    const s = (m.title || '').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0, 40);
+    return s === parsed.titleSlug;
+  }
+  return false;
+};
+
+/* ================= URL HELPERS ================= */
+const buildUrlWithMatch = (slug) => {
+  const url = new URL(location.href);
+  url.searchParams.set('match', slug);
+  return url.pathname + url.search + url.hash;
+};
+const clearMatchParam = () => {
+  const url = new URL(location.href);
+  url.searchParams.delete('match');
+  return url.pathname + url.search + url.hash;
+};
+const getMatchParam = () => new URLSearchParams(location.search).get('match');
   /* ================= LOAD ================= */
 function skeletons() {
   document.getElementById('skeleton').innerHTML = Array(9).fill(
     '<div class="rounded-[15px] overflow-hidden border border-white/[0.07]"><div class="skel aspect-video"></div><div class="p-3 space-y-2"><div class="skel h-3 w-1/3 rounded"></div><div class="skel h-4 w-4/5 rounded"></div><div class="skel h-3 w-1/2 rounded"></div></div></div>'
   ).join('');
 }
-
 async function fetchAllSources() {
   const res = await Promise.allSettled(SOURCES.map(async s => {
     try { return NORM[s.id](await fetchJson(s.url)).map(m => ({ ...m, _src: s.id })); }
@@ -262,7 +317,6 @@ async function fetchAllSources() {
   res.forEach(x => { if (x.status === 'fulfilled' && Array.isArray(x.value)) list = list.concat(x.value); });
   return { list, failed };
 }
-
 async function loadAll(silent) {
   if (!silent) {
     skeletons();
@@ -281,8 +335,19 @@ async function loadAll(silent) {
   document.getElementById('grid').classList.remove('hidden');
   document.getElementById('refreshIcon').classList.remove('spinning');
   if (!silent) toast(`✅ ${MATCHES.length} matches${failedSources.length ? ` • ⚠ ${failedSources.length} down` : ''}`);
+  // deep-link boot — URL me ?match= ho to seedha player kholo
+  const mp = getMatchParam();
+  if (mp) openFromDeepLink(mp);
 }
-
+function openFromDeepLink(slug) {
+  const parsed = parseSlug(slug);
+  if (!parsed) return;
+  const m = MATCHES.find(x => matchSlugMatch(x, parsed));
+  if (!m) { toast('⚠ Match not found'); return; }
+  if (window.Atlas && typeof window.Atlas.openPlayer === 'function') {
+    window.Atlas.openPlayer(m, null, parsed.brand || 'all');
+  }
+}
 function updateHealth() {
   const c = document.getElementById('healthChip');
   if (failedSources.length) {
@@ -291,7 +356,6 @@ function updateHealth() {
     c.title = failedSources.join(', ') + ' unreachable';
   } else c.classList.add('hidden');
 }
-
 setInterval(() => {
   const s = Math.round((Date.now() - loadedAt) / 1000);
   document.getElementById('updatedAgo').textContent = s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`;
@@ -312,7 +376,6 @@ function buildRail() {
     activeBrand = x.dataset.b; buildRail(); buildCats(); render(); buildHero();
   });
 }
-
 function buildSeg() {
   const el = document.getElementById('segStatus');
   const opts = [['all', 'All'], ['live', '● Live'], ['upcoming', 'Upcoming'], ['ended', 'Ended']];
@@ -321,7 +384,6 @@ function buildSeg() {
     activeStatus = x.dataset.s; buildSeg(); render(); buildHero();
   });
 }
-
 function buildCats() {
   const pool = filtered(true);
   const c = {};
@@ -399,7 +461,6 @@ function render() {
   });
   grid.appendChild(frag);
 }
-
 function updateCountdowns() {
   document.querySelectorAll('[data-cd]').forEach(el => {
     const cd = countdown(el.dataset.cd);
@@ -460,7 +521,6 @@ function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => { t.style.opacity = 0; t.style.transform = 'translate(-50%,8px)'; }, 2600);
 }
-
 let qT;
 document.getElementById('searchInput').addEventListener('input', e => {
   clearTimeout(qT);
@@ -471,7 +531,6 @@ document.getElementById('hdrLive').onclick = () => { activeStatus = 'live'; buil
 document.getElementById('hdrWatch').onclick = () => { watchOnly = !watchOnly; render(); toast(watchOnly ? '🔖 Watchlist view' : 'Showing all'); };
 document.getElementById('refreshBtn').onclick = () => loadAll();
 document.getElementById('emptyRetry').onclick = () => loadAll();
-
 window.addEventListener('scroll', () => {
   const f = document.getElementById('fabTop');
   const show = scrollY > 600;
@@ -479,18 +538,29 @@ window.addEventListener('scroll', () => {
   f.style.pointerEvents = show ? 'auto' : 'none';
 });
 document.getElementById('fabTop').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
-
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearInterval(cdTick); heroPause = true; }
   else { cdTick = setInterval(updateCountdowns, 30000); updateCountdowns(); heroPause = false; }
 });
-
 document.addEventListener('keydown', e => {
   const isInput = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
   const P = document.getElementById('player');
   if (e.key === '/' && P && P.classList.contains('hidden') && !isInput) {
     e.preventDefault();
     document.getElementById('searchInput').focus();
+  }
+});
+
+/* ================= POPSTATE (browser back / forward) ================= */
+window.addEventListener('popstate', () => {
+  const slug = getMatchParam();
+  if (!slug) {
+    // match param nahi → player band karo (agar khula hai)
+    if (window.Atlas && typeof window.Atlas.closePlayer === 'function') {
+      window.Atlas.closePlayer(true);
+    }
+  } else {
+    openFromDeepLink(slug);
   }
 });
 
@@ -501,8 +571,8 @@ loadAll();
 return {
   esc, safeUrl, readLS, toast, mark, BRANDS,
   WATCH, saveWatch, render, buildHero, filtered,
-  openPlayer: null
+  slugForMatch, buildUrlWithMatch, clearMatchParam, getMatchParam,
+  openPlayer: null, closePlayer: null
 };
 
 })();
-  
