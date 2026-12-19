@@ -5,8 +5,9 @@ if (window.shaka && window.shaka.polyfill) { try { window.shaka.polyfill.install
 
 const A = window.Atlas || {};
 const esc = A.esc, safeUrl = A.safeUrl, mark = A.mark, BRANDS = A.BRANDS, readLS = A.readLS, toast = A.toast || (() => {});
+const slugForMatch = A.slugForMatch, buildUrlWithMatch = A.buildUrlWithMatch, clearMatchParam = A.clearMatchParam;
 
-let cur = null, curStream = -1, hlsPlayer = null, shakaPlayer = null, failed = new Set(), failCount = 0, playerTrigger = null, closingViaBack = false, pushedState = false;
+let cur = null, curStream = -1, hlsPlayer = null, shakaPlayer = null, failed = new Set(), failCount = 0, playerTrigger = null, pushedState = false;
 const V = document.getElementById('video');
 const P = document.getElementById('player');
 
@@ -34,7 +35,10 @@ function openPlayer(m, trigger, preferredBrand) {
   failed.clear(); failCount = 0;
   playerTrigger = trigger || document.activeElement;
   P.classList.remove('hidden');
-  try { history.pushState({ player: true }, ''); pushedState = true; } catch (_) { pushedState = false; }
+  // URL update — ?match=slug (refresh nahi hoga)
+  const slug = slugForMatch(m, cur._preferredBrand || 'all');
+  const newUrl = buildUrlWithMatch(slug);
+  try { history.pushState({ match: slug }, '', newUrl); pushedState = true; } catch (_) { pushedState = false; }
   document.getElementById('pTitle').textContent = m.title;
   document.getElementById('pSub').textContent = `${m.category || 'Sports'} • ${m.streams.length} streams`;
   document.getElementById('pLive').classList.toggle('hidden', m.status !== 'live');
@@ -50,17 +54,27 @@ function openPlayer(m, trigger, preferredBrand) {
 }
 
 function renderStreams() {
-  const box = document.getElementById('pStreams');
-  box.innerHTML = '';
+  const sel = document.getElementById('pStreams');
+  if (!sel) return;
+  sel.innerHTML = '';
   if (!cur) return;
   cur.streams.forEach((s, i) => {
-    const b = document.createElement('button');
+    const opt = document.createElement('option');
     const bad = failed.has(i);
-    b.className = `shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${i === curStream ? 'border-rose-500/70 ring-2 ring-rose-400/70 bg-rose-500/10' : bad ? 'border-red-500/40 bg-red-500/10 opacity-60' : 'border-white/10 bg-white/[0.06] hover:border-white/25'}`;
-    b.innerHTML = `${s.brand ? `<span class="w-4 h-4 rounded p-0.5" style="background:${BRANDS[s.brand].bg}">${mark(s.brand, 'w-full h-full')}</span>` : ''}<span class="${bad ? 'line-through' : ''} max-w-[130px] truncate">${esc(s.name)}</span><span class="text-[8px] font-bold px-1 py-0.5 rounded ${s.type === 'mpd' ? 'bg-purple-500/15 text-purple-300' : 'bg-blue-500/15 text-blue-300'}">${esc((s.type || '').toUpperCase())}</span>${bad ? '⚠' : ''}`;
-    b.onclick = () => selectStream(i);
-    box.appendChild(b);
+    const brandName = s.brand && BRANDS[s.brand] ? BRANDS[s.brand].name + ' · ' : '';
+    opt.value = String(i);
+    opt.textContent = `${brandName}${s.name} [${(s.type || '').toUpperCase()}]${bad ? ' ⚠' : ''}`;
+    if (bad) opt.style.color = '#f87171';
+    sel.appendChild(opt);
   });
+  sel.value = String(curStream);
+  const meta = document.getElementById('pStreamMeta');
+  if (meta) {
+    const active = cur.streams[curStream];
+    meta.textContent = active
+      ? `${cur.streams.length} servers • Playing: ${active.name}${active.brand ? ' (' + BRANDS[active.brand].name + ')' : ''}`
+      : `${cur.streams.length} servers`;
+  }
 }
 
 function parseClearKeys(drmKey) {
@@ -92,6 +106,8 @@ function selectStream(i) {
   if (!cur || i < 0 || !cur.streams[i]) return;
   curStream = i;
   renderStreams();
+  const sel = document.getElementById('pStreams');
+  if (sel) sel.value = String(i);
   const s = cur.streams[i];
   cleanupPlayers();
   panel(false);
@@ -140,7 +156,6 @@ async function playDash(url, stream) {
   try {
     if (!window.shaka || !window.shaka.Player) throw new Error('Shaka library not loaded');
     const clearKeys = parseClearKeys(stream.kidkey);
-
     const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
     if (clearKeys && !secure) {
       hideBuffer();
@@ -148,16 +163,12 @@ async function playDash(url, stream) {
         'Abhi aap non-HTTPS (http / file://) par hain. MPD ClearKey sirf HTTPS ya localhost par chalta hai. GitHub Pages HTTPS par deploy karo.');
       return;
     }
-
     shakaPlayer = new window.shaka.Player();
     await shakaPlayer.attach(V);
-
     const cfg = { streaming: { retryParameters: { maxAttempts: 2, baseDelay: 500, backoffFactor: 2, timeout: 15000 } } };
     if (clearKeys) cfg.drm = { clearKeys, retryParameters: { maxAttempts: 2, baseDelay: 500 } };
     shakaPlayer.configure(cfg);
-
     try { shakaPlayer.addEventListener('error', () => onStreamFail(curStream)); } catch (_) {}
-
     await shakaPlayer.load(url);
     hideBuffer();
     V.muted = true;
@@ -205,18 +216,18 @@ document.getElementById('pCopy').onclick = () => {
 };
 document.getElementById('pBack').onclick = () => closePlayer(false);
 
+/* Close — URL se ?match= hatao, page reload nahi */
 function closePlayer(fromPop) {
   P.classList.add('hidden');
   cleanupPlayers();
-  if (!fromPop && pushedState) { closingViaBack = true; pushedState = false; history.back(); }
+  if (!fromPop) {
+    const clean = clearMatchParam();
+    try { history.pushState({ match: null }, '', clean); } catch (_) {}
+    pushedState = false;
+  }
   playerTrigger?.focus?.();
   playerTrigger = null;
 }
-window.addEventListener('popstate', () => {
-  pushedState = false;
-  if (closingViaBack) { closingViaBack = false; return; }
-  if (!P.classList.contains('hidden')) closePlayer(true);
-});
 
 document.getElementById('pCenter').onclick = () => V.paused ? V.play() : V.pause();
 document.getElementById('pPlay').onclick = () => V.paused ? V.play() : V.pause();
@@ -265,7 +276,6 @@ document.getElementById('pFull').onclick = async () => {
     }
   } catch (_) { toast('Fullscreen fail'); }
 };
-
 document.getElementById('pPip').onclick = async () => {
   try { document.pictureInPictureElement ? await document.exitPictureInPicture() : await V.requestPictureInPicture(); }
   catch (_) { toast('PiP supported nahi'); }
@@ -280,7 +290,19 @@ document.addEventListener('keydown', e => {
   if (e.key === 'f') document.getElementById('pFull').click();
 });
 
-/* Hook part 1 → part 2 */
-if (window.Atlas) window.Atlas.openPlayer = openPlayer;
+/* Select change handler — dropdown se stream switch */
+const selEl = document.getElementById('pStreams');
+if (selEl) {
+  selEl.addEventListener('change', () => {
+    const i = parseInt(selEl.value, 10);
+    if (!isNaN(i)) selectStream(i);
+  });
+}
+
+/* Expose to Atlas for popstate handling */
+if (window.Atlas) {
+  window.Atlas.openPlayer = openPlayer;
+  window.Atlas.closePlayer = closePlayer;
+}
 
 })();
