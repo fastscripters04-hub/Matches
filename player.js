@@ -35,6 +35,7 @@ function openPlayer(m, trigger, preferredBrand) {
   failed.clear(); failCount = 0;
   playerTrigger = trigger || document.activeElement;
   P.classList.remove('hidden');
+  document.body.classList.add('player-open');
   // URL update — ?match=slug (refresh nahi hoga)
   const slug = slugForMatch(m, cur._preferredBrand || 'all');
   const newUrl = buildUrlWithMatch(slug);
@@ -219,6 +220,7 @@ document.getElementById('pBack').onclick = () => closePlayer(false);
 /* Close — URL se ?match= hatao, page reload nahi */
 function closePlayer(fromPop) {
   P.classList.add('hidden');
+  document.body.classList.remove('player-open');
   cleanupPlayers();
   if (!fromPop) {
     const clean = clearMatchParam();
