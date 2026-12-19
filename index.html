@@ -4,135 +4,120 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <meta name="theme-color" content="#000000"/>
-<meta name="description" content="Atlas Sports — live & upcoming matches from every major broadcaster in one place."/>
+<meta name="description" content="Atlas Sports — watch live & upcoming matches from every major broadcaster in one place."/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' https: data:; media-src 'self' https: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https:; worker-src 'self' blob:; frame-ancestors 'none'"/>
 <meta property="og:title" content="Atlas Sports — Live Matches"/>
 <meta property="og:description" content="Live & upcoming matches from every major broadcaster."/>
 <meta name="twitter:card" content="summary_large_image"/>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ff3b6b'/><stop offset='1' stop-color='%23b0102f'/></linearGradient></defs><circle cx='32' cy='32' r='30' fill='url(%23g)'/><text x='32' y='44' font-size='34' font-weight='800' text-anchor='middle' fill='white' font-family='Arial'>A</text></svg>"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23f43f5e'/><text x='32' y='44' font-size='34' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'>A</text></svg>"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Outfit','sans-serif']}}}}</script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Outfit','sans-serif']},boxShadow:{glow:'0 0 24px rgba(244,63,94,0.45)',glass:'0 20px 48px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.14)'}}}}</script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@5.3.3/dist/shaka-player.ui.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shaka-player@5.3.3/dist/controls.css"/>
 <style>
-:root{
- --rose:#f43f5e;--rose-2:#ff2f63;--rose-dim:#9f1239;
- --ink:#05060a;--ink-2:#0a0c14;--line:rgba(255,255,255,.075);
- --txt:#f5f7fb;--muted:#8b93a7;
-}
 *{-webkit-tap-highlight-color:transparent}
-html,body{color:var(--txt);overscroll-behavior-y:none;background:var(--ink);font-family:Outfit,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-body{padding-bottom:env(safe-area-inset-bottom)}
+html,body{color:#f5f7fb;overscroll-behavior-y:none;background:#000;font-family:Outfit,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{padding-bottom:env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
+body.player-open{overflow:hidden}
 header{padding-top:env(safe-area-inset-top)}
 ::selection{background:#ff23574d;color:#fff}
-
-/* scrollbars */
-.no-scrollbar::-webkit-scrollbar{display:none}
-.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
-::-webkit-scrollbar{width:8px;height:8px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:rgba(255,255,255,.09);border-radius:99px}
-::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.18)}
-
-/* ambient backdrop */
-.ambient{
-  background-image:
-    radial-gradient(70% 50% at 50% -12%,rgba(244,63,94,.20),transparent 65%),
-    radial-gradient(50% 40% at 92% 8%,rgba(56,189,248,.10),transparent 60%),
-    radial-gradient(45% 35% at 5% 22%,rgba(168,85,247,.09),transparent 60%),
-    linear-gradient(180deg,#07080d 0%,#05060a 60%,#040508 100%);
-}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
 
 .frosted-pill{
   backdrop-filter:blur(28px) saturate(190%);
-  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
-  border:1px solid rgba(255,255,255,.13);
-  box-shadow:inset 0 1px rgba(255,255,255,.16),0 10px 28px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);
+  background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24), 0 10px 28px rgba(0,0,0,.45);
 }
 .frosted-glass{
   backdrop-filter:blur(36px) saturate(190%);
-  background:linear-gradient(160deg,rgba(24,24,34,.75),rgba(8,8,14,.92));
-  box-shadow:inset 0 1px rgba(255,255,255,.14),0 22px 54px rgba(0,0,0,.75);
+  -webkit-backdrop-filter:blur(36px) saturate(190%);
+  background:linear-gradient(160deg,rgba(28,28,36,.72),rgba(12,12,16,.86));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 20px 48px rgba(0,0,0,.65);
 }
-.rail-mask{mask-image:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 20px),transparent)}
+.ambient{
+  background-image:
+    radial-gradient(85% 60% at 50% -10%,rgba(244,63,94,.16),rgba(59,130,246,.08) 45%,transparent 80%),
+    radial-gradient(60% 50% at 100% 20%,rgba(139,92,246,.08),transparent 70%),
+    radial-gradient(60% 50% at 0% 40%,rgba(244,63,94,.05),transparent 70%);
+}
+.rail-mask{mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
 
-/* animations */
-@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.82)}}
-.live-dot{animation:pulseDot 1.4s ease-in-out infinite}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.card-in{animation:fadeUp .45s cubic-bezier(.16,1,.3,1) both}
-@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
-.skel{background:linear-gradient(90deg,#0d0f16 25%,#171b26 37%,#0d0f16 63%);background-size:800px 100%;animation:shimmer 1.4s infinite linear}
-@keyframes spin{to{transform:rotate(360deg)}}
-.spinning{animation:spin .8s linear infinite}
-@keyframes heroIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:scale(1)}}
-.hero-in{animation:heroIn .7s ease-out both}
-@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.floaty{animation:floaty 3.4s ease-in-out infinite}
-@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,.45)}50%{box-shadow:0 0 0 10px rgba(244,63,94,0)}}
-.glow-pulse{animation:glowPulse 2.2s ease-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.85)}}.live-dot{animation:pulseDot 1.4s ease-in-out infinite}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}.card-in{animation:fadeUp .45s cubic-bezier(.16,1,.3,1) both}
+@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}.skel{background:linear-gradient(90deg,#111114 25%,#1c1c22 37%,#111114 63%);background-size:800px 100%;animation:shimmer 1.4s infinite linear}
+@keyframes spin{to{transform:rotate(360deg)}}.spinning{animation:spin .8s linear infinite}
+@keyframes heroIn{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:scale(1)}}.hero-in{animation:heroIn .6s ease-out both}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}.floaty{animation:floaty 3.4s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,.0)}50%{box-shadow:0 0 24px 4px rgba(244,63,94,.35)}}
+.live-glow{animation:glowPulse 2.4s ease-in-out infinite}
 
-/* brand tile + card interactions */
-.tile{transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .25s,border-color .25s}
-.tile:active{transform:scale(.93)}
-.play-bubble{opacity:0;transform:scale(.65);transition:all .28s cubic-bezier(.16,1,.3,1)}
-.group:hover .play-bubble,.group:focus-visible .play-bubble{opacity:1;transform:scale(1)}
-.card-hover{transition:transform .28s cubic-bezier(.16,1,.3,1),box-shadow .3s,border-color .3s}
-.card-hover:hover{transform:translateY(-3px)}
-.seg{transition:all .2s}
-input[type=range]{accent-color:var(--rose)}
+.tile{transition:transform .22s,box-shadow .28s,border-color .28s}.tile:active{transform:scale(.93)}
+.play-bubble{opacity:0;transform:scale(.7);transition:all .28s cubic-bezier(.16,1,.3,1)}
+.group:hover .play-bubble{opacity:1;transform:scale(1)}
+.group:hover .card-img{transform:scale(1.06)}
+.card-img{transition:transform .5s cubic-bezier(.16,1,.3,1)}
 
-/* image fallback shimmer when img fails */
-.img-wrap{position:relative;overflow:hidden;background:linear-gradient(135deg,#10131c,#070810)}
-.img-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.05),transparent);background-size:800px 100%;animation:shimmer 1.8s infinite linear;opacity:0;transition:opacity .3s}
-.img-wrap.is-missing::after{opacity:1}
-.img-wrap.is-missing img{opacity:0}
+.seg{transition:all .22s cubic-bezier(.16,1,.3,1)}
+input[type=range]{accent-color:#f43f5e;height:4px;border-radius:99px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#f43f5e;box-shadow:0 0 10px rgba(244,63,94,.7);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#f43f5e;border:none;box-shadow:0 0 10px rgba(244,63,94,.7);cursor:pointer}
 
-#fabTop{bottom:calc(1.4rem + env(safe-area-inset-bottom))}
-.hero-fade{
-  background:
-    linear-gradient(90deg,rgba(4,5,8,.96) 0%,rgba(4,5,8,.72) 45%,rgba(4,5,8,.18) 100%),
-    linear-gradient(0deg,rgba(4,5,8,.92) 0%,transparent 55%);
+#pStage{position:relative;background:#000;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;max-height:56vh;width:100%}
+#video{width:100%;height:100%;object-fit:contain;background:#000}
+#player:fullscreen #pStage,
+#player:-webkit-full-screen #pStage{
+  aspect-ratio:auto;max-height:none;height:100vh;width:100vw;flex:1
+}
+#player:fullscreen #video,
+#player:-webkit-full-screen #video{
+  width:100%;height:100%;object-fit:contain
+}
+#player:fullscreen .p-topbar,
+#player:-webkit-full-screen .p-topbar{display:none}
+
+.stream-select{
+  appearance:none;-webkit-appearance:none;
+  width:100%;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:16px;
+  padding:14px 44px 14px 16px;
+  color:#fff;font-weight:700;font-size:14px;
+  backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 8px 24px rgba(0,0,0,.45);
+  transition:border-color .25s, box-shadow .25s, transform .15s;
+}
+.stream-select:focus{outline:none;border-color:rgba(244,63,94,.7);box-shadow:0 0 0 3px rgba(244,63,94,.25), 0 8px 28px rgba(0,0,0,.5)}
+.stream-select:active{transform:scale(.99)}
+.stream-select option{background:#111;color:#fff;padding:8px;font-weight:600}
+.stream-wrap{position:relative}
+.stream-wrap::after{
+  content:'';position:absolute;right:16px;top:50%;width:10px;height:10px;
+  border-right:2px solid rgba(255,255,255,.65);border-bottom:2px solid rgba(255,255,255,.65);
+  transform:translateY(-70%) rotate(45deg);pointer-events:none;
 }
 
-/* fullscreen video */
-#player:fullscreen #pStage,#player:-webkit-full-screen #pStage{
-  aspect-ratio:auto;max-height:none;height:100vh;width:100vw;
-}
-#player:fullscreen video,#player:-webkit-full-screen video{
-  object-fit:contain;width:100%;height:100%;
-}
-
-/* player backdrop */
-.player-bg{background:radial-gradient(80% 40% at 50% 0%,rgba(244,63,94,.08),transparent 60%),#000}
-
-/* mobile: hide scroll hint */
+#fabTop{bottom:calc(1.5rem + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="min-h-screen ambient">
 
-<!-- ================= HEADER ================= -->
-<header class="sticky top-0 z-40 bg-black/70 backdrop-blur-2xl border-b border-white/[0.06]">
+<header class="sticky top-0 z-40 bg-black/70 backdrop-blur-xl border-b border-white/[0.07]">
  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-  <div class="frosted-pill rounded-full pl-1.5 pr-4 py-1.5 flex items-center gap-2.5">
-   <div class="relative w-8 h-8 rounded-full bg-gradient-to-br from-rose-500 to-rose-700 flex items-center justify-center text-sm font-extrabold shadow-[0_0_16px_rgba(244,63,94,0.55)]" aria-hidden="true">
-     <span class="relative z-10">A</span>
-     <span class="absolute inset-0 rounded-full ring-1 ring-white/25"></span>
-   </div>
-   <div class="leading-none">
-     <div class="font-extrabold text-[15px] tracking-tight">Atlas <span class="text-rose-400">Sports</span></div>
-     <div class="flex items-center gap-1.5 mt-0.5">
-       <span id="updatedAgo" class="text-[9.5px] text-zinc-500 font-medium">—</span>
-       <span id="healthChip" class="hidden text-[9.5px] text-amber-400 font-bold" role="status" aria-live="polite"></span>
-     </div>
-   </div>
+  <div class="frosted-pill rounded-full pl-1.5 pr-4 py-1.5 flex items-center gap-2">
+   <div class="w-7 h-7 rounded-full bg-gradient-to-br from-rose-500 to-rose-700 flex items-center justify-center text-sm font-extrabold shadow-[0_0_12px_rgba(244,63,94,0.6)]" aria-hidden="true">A</div>
+   <span class="font-bold text-[15px] tracking-tight">Atlas Sports</span>
+   <span id="updatedAgo" class="hidden sm:inline text-[10px] text-zinc-500 font-medium ml-1"></span>
+   <span id="healthChip" class="hidden text-[10px] text-amber-400 font-semibold ml-1" role="status" aria-live="polite"></span>
   </div>
   <div class="flex items-center gap-2">
    <button id="installBtn" class="hidden w-10 h-10 rounded-full frosted-pill flex items-center justify-center active:scale-95 transition" aria-label="Install app"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg></button>
@@ -143,108 +128,85 @@ input[type=range]{accent-color:var(--rose)}
  </div>
 </header>
 
-<!-- ================= BRAND RAIL ================= -->
-<div class="sticky top-[64px] z-30 bg-black/85 backdrop-blur-xl border-b border-white/[0.04]">
- <div class="max-w-7xl mx-auto px-4 py-3">
-  <div id="brandRail" class="rail-mask flex gap-3.5 overflow-x-auto no-scrollbar px-1"></div>
- </div>
+<div class="sticky top-[64px] z-30 bg-black/85 backdrop-blur-md border-b border-white/[0.05]">
+ <div class="max-w-7xl mx-auto px-4 py-3"><div id="brandRail" class="rail-mask flex gap-3.5 overflow-x-auto no-scrollbar px-1"></div></div>
 </div>
 
-<!-- ================= STATUS + CATEGORY ================= -->
-<div class="sticky top-[152px] z-20 bg-black/80 backdrop-blur-lg border-b border-white/[0.04]">
+<div class="sticky top-[152px] z-20 bg-black/80 backdrop-blur-sm border-b border-white/[0.05]">
  <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-3">
-  <div id="segStatus" class="flex shrink-0 bg-white/[0.05] border border-white/10 rounded-full p-1 gap-1" role="tablist"></div>
+  <div id="segStatus" class="flex shrink-0 bg-white/[0.06] border border-white/10 rounded-full p-1 gap-1" role="tablist"></div>
   <div id="catRail" class="flex gap-2 overflow-x-auto no-scrollbar flex-1"></div>
  </div>
 </div>
 
-<!-- ================= MAIN ================= -->
-<main class="max-w-7xl mx-auto px-4 pt-6 pb-24">
-
- <!-- HERO -->
- <section id="hero" class="relative rounded-[26px] overflow-hidden border border-white/[0.08] mb-7 hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,.9)]">
-  <div class="img-wrap absolute inset-0">
-    <img id="heroBg" class="w-full h-full object-cover blur-2xl scale-110 opacity-45" alt=""/>
-  </div>
-  <div class="absolute inset-0 hero-fade"></div>
-  <div class="relative p-5 sm:p-9 min-h-[260px] sm:min-h-[300px] flex flex-col justify-end hero-in" id="heroBody"></div>
-  <div id="heroDots" class="absolute bottom-4 right-5 flex gap-1.5"></div>
+<main class="max-w-7xl mx-auto px-4 pt-5 pb-20">
+ <section id="hero" class="relative rounded-3xl overflow-hidden border border-white/[0.08] mb-6 hidden shadow-glass">
+  <img id="heroBg" class="absolute inset-0 w-full h-full object-cover blur-3xl scale-110 opacity-40" alt=""/>
+  <div class="absolute inset-0 bg-gradient-to-r from-black/92 via-black/65 to-black/25"></div>
+  <div class="absolute inset-0 ring-1 ring-inset ring-white/[0.06] rounded-3xl pointer-events-none"></div>
+  <div class="relative p-5 sm:p-8 min-h-[240px] flex flex-col justify-center hero-in" id="heroBody"></div>
+  <div id="heroDots" class="absolute bottom-3 right-4 flex gap-1.5"></div>
  </section>
 
- <!-- SEARCH ROW -->
- <div class="flex items-center justify-between mb-3">
-   <h2 class="text-[22px] font-extrabold tracking-tight">Find a match</h2>
-   <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Press <kbd class="px-1.5 py-0.5 rounded bg-white/[0.07] border border-white/10 text-zinc-400">/</kbd></span>
+ <div class="flex items-end justify-between mb-3">
+  <h2 class="text-2xl font-extrabold tracking-tight">Search</h2>
+  <span class="text-[10px] text-zinc-500 font-medium hidden sm:inline">Press <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-zinc-300">/</kbd> to focus</span>
  </div>
  <div class="flex items-center gap-2.5 mb-3">
   <div class="relative flex-1">
-   <svg class="w-4 h-4 text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-   <input id="searchInput" aria-label="Search matches and sports" type="text" placeholder="Team, league, sport…" class="w-full bg-white/[0.05] border border-white/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm placeholder:text-zinc-600 focus:outline-none focus:border-rose-500/50 focus:bg-white/[0.08] focus:ring-4 focus:ring-rose-500/10 transition"/>
+   <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+   <input id="searchInput" aria-label="Search matches and sports" type="text" placeholder="Search Matches & Sports  ( / )" class="w-full bg-white/[0.06] border border-white/10 rounded-full py-3 pl-10 pr-4 text-sm placeholder:text-zinc-400 focus:outline-none focus:border-rose-500/50 focus:bg-white/[0.11] focus:ring-2 focus:ring-rose-500/20 transition"/>
   </div>
-  <button id="refreshBtn" aria-label="Refresh" class="w-12 h-12 shrink-0 rounded-2xl frosted-pill flex items-center justify-center active:scale-95 transition"><svg id="refreshIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.5 9a7 7 0 0111.6-2.5L20 9M18.5 15a7 7 0 01-11.6 2.5L4 15"/></svg></button>
+  <button id="refreshBtn" aria-label="Refresh" class="w-11 h-11 shrink-0 rounded-full frosted-pill flex items-center justify-center active:scale-95 transition"><svg id="refreshIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.5 9a7 7 0 0111.6-2.5L20 9M18.5 15a7 7 0 01-11.6 2.5L4 15"/></svg></button>
  </div>
- <p id="stats" class="text-[11px] text-zinc-500 font-semibold mb-5 tracking-wide uppercase" aria-live="polite"></p>
+ <p id="stats" class="text-[11px] text-zinc-500 font-medium mb-4 tracking-wide" aria-live="polite"></p>
 
- <div id="skeleton" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5"></div>
- <div id="empty" class="hidden py-24 text-center">
-   <div class="text-5xl mb-4 floaty">🏟️</div>
-   <p class="text-zinc-300 font-bold text-lg">No matches here</p>
-   <p class="text-zinc-600 text-sm mt-1">Try another brand, status or category</p>
-   <button id="emptyRetry" class="mt-5 px-6 py-2.5 rounded-full bg-rose-500 text-white text-xs font-bold active:scale-95 shadow-[0_6px_20px_rgba(244,63,94,.35)]">Retry</button>
- </div>
- <div id="grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5"></div>
+ <div id="skeleton" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-3.5 gap-y-5"></div>
+ <div id="empty" class="hidden py-24 text-center"><div class="text-4xl mb-3 floaty">🏟️</div><p class="text-zinc-400 font-semibold">No matches here</p><p class="text-zinc-600 text-sm mt-1">Try another brand, status or category</p><button id="emptyRetry" class="mt-4 px-5 py-2 rounded-full bg-rose-500 text-white text-xs font-bold active:scale-95 shadow-glow">Retry</button></div>
+ <div id="grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-3.5 gap-y-5"></div>
 </main>
 
 <button id="fabTop" aria-label="Scroll to top" class="fixed bottom-6 right-5 z-40 w-12 h-12 rounded-full frosted-glass flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 active:scale-90"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg></button>
 <div id="toast" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] frosted-glass rounded-full px-5 py-2.5 text-sm font-semibold opacity-0 pointer-events-none transition-all duration-300"></div>
 
-<!-- ================= PLAYER ================= -->
-<div id="player" class="fixed inset-0 z-50 hidden bg-black flex flex-col player-bg" role="dialog" aria-modal="true" aria-labelledby="pTitle">
-
- <!-- Player top bar -->
- <div class="flex items-center gap-3 px-4 py-3 border-b border-white/10 bg-black/85 backdrop-blur-xl">
+<div id="player" class="fixed inset-0 z-50 hidden bg-black flex flex-col" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+ <div class="p-topbar flex items-center gap-3 px-4 py-3 border-b border-white/10 bg-black/80 backdrop-blur-md">
   <button id="pBack" aria-label="Close player" class="w-10 h-10 rounded-full frosted-pill flex items-center justify-center active:scale-95"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
-  <div id="pBrand" class="w-9 h-9 rounded-xl overflow-hidden p-1.5 border border-white/10 shrink-0"></div>
-  <div class="min-w-0 flex-1">
-    <h3 id="pTitle" class="font-bold text-sm truncate">—</h3>
-    <p id="pSub" class="text-[11px] text-zinc-400 truncate">—</p>
-  </div>
-  <span id="pLive" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 text-[10px] font-bold border border-rose-500/40"><span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-500 live-dot mr-1.5"></span>LIVE</span>
+  <div id="pBrand" class="w-9 h-9 rounded-lg overflow-hidden p-1 border border-white/10 shrink-0"></div>
+  <div class="min-w-0 flex-1"><h3 id="pTitle" class="font-bold text-sm truncate">—</h3><p id="pSub" class="text-[11px] text-zinc-400 truncate">—</p></div>
+  <span id="pLive" class="hidden px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[10px] font-bold border border-rose-500/35"><span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-500 live-dot mr-1"></span>LIVE</span>
  </div>
 
- <!-- Video stage -->
- <div id="pStage" class="relative bg-black flex items-center justify-center" style="aspect-ratio:16/9;max-height:56vh">
-  <video id="video" class="w-full h-full object-contain" playsinline></video>
-  <div id="pBuffer" class="absolute inset-0 m-auto w-11 h-11 border-2 border-rose-500 border-t-transparent rounded-full animate-spin hidden"></div>
-  <div id="pCenter" class="absolute inset-0 m-auto w-16 h-16 rounded-full bg-rose-500/95 shadow-[0_0_28px_rgba(244,63,94,0.65)] flex items-center justify-center cursor-pointer transition-transform hover:scale-105 glow-pulse" role="button" aria-label="Play"><svg class="w-7 h-7 text-white ml-1" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
-  <div id="pPanel" class="absolute inset-0 hidden flex-col items-center justify-center text-center px-6 bg-black/85 backdrop-blur-md">
-   <div id="pPanelIcon" class="text-4xl mb-3">🔒</div>
-   <p id="pPanelMsg" class="text-sm text-zinc-100 font-bold mb-1.5"></p>
-   <p id="pPanelSub" class="text-[11px] text-zinc-500 mb-4 max-w-md leading-relaxed"></p>
-   <div class="flex gap-2"><button id="pCopy" class="px-4 py-2 rounded-full bg-white/[0.08] border border-white/15 text-[12px] font-bold active:scale-95">Copy Stream URL</button><button id="pRetry" class="px-4 py-2 rounded-full bg-rose-500 text-white text-[12px] font-bold active:scale-95 shadow-[0_4px_14px_rgba(244,63,94,.4)]">Retry</button></div>
+ <div id="pStage">
+  <video id="video" playsinline></video>
+  <div id="pBuffer" class="absolute inset-0 m-auto w-10 h-10 border-2 border-rose-500 border-t-transparent rounded-full animate-spin hidden z-10"></div>
+  <div id="pCenter" class="absolute inset-0 m-auto w-16 h-16 rounded-full bg-rose-500/90 shadow-[0_0_24px_rgba(244,63,94,0.65)] flex items-center justify-center cursor-pointer transition-transform hover:scale-105 active:scale-95 z-10" role="button" aria-label="Play"><svg class="w-7 h-7 text-white ml-1" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
+  <div id="pPanel" class="absolute inset-0 hidden flex-col items-center justify-center text-center px-6 bg-black/85 backdrop-blur-sm z-20">
+   <div id="pPanelIcon" class="text-3xl mb-2">🔒</div>
+   <p id="pPanelMsg" class="text-sm text-zinc-100 font-semibold mb-1"></p>
+   <p id="pPanelSub" class="text-[11px] text-zinc-400 mb-3 max-w-md"></p>
+   <div class="flex gap-2"><button id="pCopy" class="px-4 py-2 rounded-full bg-white/[0.08] border border-white/15 text-[12px] font-bold active:scale-95">Copy Stream URL</button><button id="pRetry" class="px-4 py-2 rounded-full bg-rose-500 text-white text-[12px] font-bold active:scale-95 shadow-glow">Retry</button></div>
   </div>
-
-  <!-- Controls -->
-  <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-3 pb-2 pt-10 flex items-center gap-3">
-   <button id="pPlay" aria-label="Play or pause" class="w-9 h-9 rounded-full bg-white/[0.12] backdrop-blur flex items-center justify-center active:scale-90 transition"><svg id="pPlayIcon" class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+  <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-3 pb-2 pt-8 flex items-center gap-3 z-10">
+   <button id="pPlay" aria-label="Play or pause" class="w-9 h-9 rounded-full bg-white/[0.1] backdrop-blur flex items-center justify-center active:scale-90"><svg id="pPlayIcon" class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
    <button id="pMute" aria-label="Mute or unmute" class="w-8 h-8 flex items-center justify-center"><svg id="pMuteIcon" class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 5V5L7 10H3z"/></svg></button>
-   <input id="pVol" type="range" min="0" max="1" step="0.05" class="w-20 hidden sm:block" aria-label="Volume"/>
-   <span id="pTime" class="text-[11px] text-zinc-300 font-bold tabular-nums tracking-wide">● LIVE</span>
+   <input id="pVol" type="range" min="0" max="1" step="0.05" class="w-20" aria-label="Volume"/>
+   <span id="pTime" class="text-[11px] text-zinc-300 font-medium tabular-nums">LIVE</span>
    <div class="flex-1"></div>
    <button id="pPip" aria-label="Picture in picture" class="w-8 h-8 flex items-center justify-center" title="Picture-in-Picture"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><rect x="12" y="10" width="7" height="5" rx="1" fill="currentColor"/></svg></button>
    <button id="pFull" aria-label="Fullscreen" class="w-8 h-8 flex items-center justify-center"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
  </div>
 
- <!-- Stream switcher -->
- <div class="flex-1 overflow-y-auto px-4 py-4 bg-zinc-950/80">
-  <div class="flex items-center justify-between mb-3">
-   <p class="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Servers <span id="pStreamCount" class="text-zinc-700"></span></p>
-   <label class="flex items-center gap-2 text-[11px] text-zinc-400 font-semibold cursor-pointer">
-     <input id="pAuto" type="checkbox" class="accent-rose-500 w-3.5 h-3.5" checked/>Auto-retry
-   </label>
+ <div class="flex-1 overflow-y-auto px-4 py-3 bg-zinc-950">
+  <div class="flex items-center justify-between mb-2">
+   <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Stream / Server</p>
+   <label class="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium cursor-pointer"><input id="pAuto" type="checkbox" class="accent-rose-500" checked/>Auto-retry next</label>
   </div>
-  <div id="pStreams" class="flex gap-2 overflow-x-auto no-scrollbar pb-2"></div>
+  <div class="stream-wrap">
+   <select id="pStreams" class="stream-select" aria-label="Select stream or server"></select>
+  </div>
+  <p id="pStreamMeta" class="text-[11px] text-zinc-500 mt-2 font-medium"></p>
  </div>
 </div>
 
