@@ -1,0 +1,265 @@
+(function () {
+'use strict';
+
+if (window.shaka && window.shaka.polyfill) { try { window.shaka.polyfill.installAll(); } catch (_) {} }
+
+const A = window.Atlas || {};
+const esc = A.esc, safeUrl = A.safeUrl, mark = A.mark, BRANDS = A.BRANDS, readLS = A.readLS, toast = A.toast || (() => {});
+
+let cur = null, curStream = -1, hlsPlayer = null, shakaPlayer = null, failed = new Set(), failCount = 0, playerTrigger = null, closingViaBack = false, pushedState = false;
+const V = document.getElementById('video');
+const P = document.getElementById('player');
+
+function cleanupPlayers() {
+  if (hlsPlayer) { try { hlsPlayer.destroy(); } catch (_) {} hlsPlayer = null; }
+  if (shakaPlayer) { try { shakaPlayer.destroy(); } catch (_) {} shakaPlayer = null; }
+  try { V.pause(); } catch (_) {}
+  V.removeAttribute('src');
+  try { V.load(); } catch (_) {}
+}
+function hideBuffer() { document.getElementById('pBuffer').classList.add('hidden'); }
+function panel(show, icon, msg, sub) {
+  const p = document.getElementById('pPanel');
+  p.classList.toggle('hidden', !show);
+  p.classList.toggle('flex', show);
+  document.getElementById('pPanelIcon').textContent = icon;
+  document.getElementById('pPanelMsg').textContent = msg;
+  document.getElementById('pPanelSub').textContent = sub || '';
+}
+
+function openPlayer(m, trigger) {
+  cur = m;
+  failed.clear(); failCount = 0;
+  playerTrigger = trigger || document.activeElement;
+  P.classList.remove('hidden');
+  try { history.pushState({ player: true }, ''); pushedState = true; } catch (_) { pushedState = false; }
+  document.getElementById('pTitle').textContent = m.title;
+  document.getElementById('pSub').textContent = `${m.category || 'Sports'} • ${m.streams.length} streams`;
+  document.getElementById('pLive').classList.toggle('hidden', m.status !== 'live');
+  const first = [...m.brands][0];
+  document.getElementById('pBrand').innerHTML = first ? mark(first, 'w-full h-full') : '';
+  document.getElementById('pBrand').style.background = first ? BRANDS[first].bg : '#111';
+  renderStreams();
+  const idx = m.streams.findIndex(s => s.url);
+  selectStream(idx < 0 ? 0 : idx);
+  setTimeout(() => document.getElementById('pBack').focus(), 50);
+}
+
+function renderStreams() {
+  const box = document.getElementById('pStreams');
+  box.innerHTML = '';
+  if (!cur) return;
+  cur.streams.forEach((s, i) => {
+    const b = document.createElement('button');
+    const bad = failed.has(i);
+    b.className = `shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px] font-semibold transition active:scale-95 ${i === curStream ? 'border-rose-500/70 ring-2 ring-rose-400/70 bg-rose-500/10' : bad ? 'border-red-500/40 bg-red-500/10 opacity-60' : 'border-white/10 bg-white/[0.06] hover:border-white/25'}`;
+    b.innerHTML = `${s.brand ? `<span class="w-5 h-5 rounded p-0.5" style="background:${BRANDS[s.brand].bg}">${mark(s.brand, 'w-full h-full')}</span>` : ''}<span class="${bad ? 'line-through' : ''}">${esc(s.name)}</span><span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${s.type === 'mpd' ? 'bg-purple-500/15 text-purple-300' : 'bg-blue-500/15 text-blue-300'}">${esc((s.type || '').toUpperCase())}</span>${bad ? '⚠' : ''}`;
+    b.onclick = () => selectStream(i);
+    box.appendChild(b);
+  });
+}
+
+function parseClearKeys(drmKey) {
+  if (!drmKey || typeof drmKey !== 'string') return null;
+  const obj = {};
+  const pairs = drmKey.split(',').map(x => x.trim()).filter(Boolean);
+  const toHex = b64 => {
+    try {
+      const bin = atob(b64);
+      return [...new Uint8Array(bin)].map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (_) { return null; }
+  };
+  for (const pair of pairs) {
+    const parts = pair.split(':').map(x => x.trim()).filter(Boolean);
+    if (parts.length !== 2) continue;
+    let [kid, key] = parts;
+    kid = kid.toLowerCase(); key = key.toLowerCase();
+    if (/^[0-9a-f]{32}$/.test(kid) && /^[0-9a-f]{32}$/.test(key)) {
+      obj[kid] = key;
+    } else {
+      const hk = toHex(kid), hkey = toHex(key);
+      if (hk && hkey && /^[0-9a-f]{32}$/.test(hk) && /^[0-9a-f]{32}$/.test(hkey)) obj[hk] = hkey;
+    }
+  }
+  return Object.keys(obj).length ? obj : null;
+}
+
+function selectStream(i) {
+  if (!cur || i < 0 || !cur.streams[i]) return;
+  curStream = i;
+  renderStreams();
+  const s = cur.streams[i];
+  cleanupPlayers();
+  panel(false);
+  document.getElementById('pBuffer').classList.remove('hidden');
+
+  if (!s.url) {
+    hideBuffer();
+    panel(true, '📵', 'No stream URL', 'Is source ne link publish nahi kiya. Doosra server try karo.');
+    return;
+  }
+  const cleanUrl = s.url.split('?')[0].toLowerCase();
+  const isDash = s.type === 'mpd' || cleanUrl.endsWith('.mpd');
+  const isHls = s.type === 'm3u8' || cleanUrl.endsWith('.m3u8');
+
+  if (isDash) playDash(s.url, s);
+  else if (isHls) playHls(s.url);
+  else playHls(s.url);
+}function playHls(url) {
+  if (window.Hls && Hls.isSupported()) {
+    hlsPlayer = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 90 });
+    hlsPlayer.loadSource(url);
+    hlsPlayer.attachMedia(V);
+    hlsPlayer.on(Hls.Events.MANIFEST_PARSED, () => {
+      hideBuffer();
+      V.muted = true;
+      V.play().catch(() => {});
+    });
+    hlsPlayer.on(Hls.Events.ERROR, (_, d) => {
+      if (d.fatal) onStreamFail(curStream);
+    });
+  } else if (V.canPlayType('application/vnd.apple.mpegurl')) {
+    V.src = url;
+    V.addEventListener('loadedmetadata', () => { hideBuffer(); V.play().catch(() => {}); }, { once: true });
+    V.addEventListener('error', () => onStreamFail(curStream), { once: true });
+  } else {
+    hideBuffer();
+    panel(true, '⚠️', 'HLS supported nahi hai is browser mein', '');
+  }
+}
+
+async function playDash(url, stream) {
+  try {
+    if (!window.shaka || !window.shaka.Player) throw new Error('Shaka library not loaded');
+    const clearKeys = parseClearKeys(stream.kidkey);
+
+    const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (clearKeys && !secure) {
+      hideBuffer();
+      panel(true, '🔒', 'ClearKey DRM ke liye HTTPS zaroori hai',
+        'Abhi aap non-HTTPS (http / file://) par hain. MPD ClearKey sirf HTTPS ya localhost par chalta hai. GitHub Pages HTTPS par deploy karo.');
+      return;
+    }
+
+    shakaPlayer = new window.shaka.Player();
+    await shakaPlayer.attach(V);
+
+    const cfg = { streaming: { retryParameters: { maxAttempts: 2, baseDelay: 500, backoffFactor: 2, timeout: 15000 } } };
+    if (clearKeys) cfg.drm = { clearKeys, retryParameters: { maxAttempts: 2, baseDelay: 500 } };
+    shakaPlayer.configure(cfg);
+
+    try { shakaPlayer.addEventListener('error', () => onStreamFail(curStream)); } catch (_) {}
+
+    await shakaPlayer.load(url);
+    hideBuffer();
+    V.muted = true;
+    await V.play().catch(() => {});
+  } catch (err) {
+    hideBuffer();
+    const code = err && err.code;
+    const msg = (err && err.message) || '';
+    if (code === 4000 || code === 4001 || code === 4002 || code === 4003 || /key system|EME|DRM/i.test(msg)) {
+      panel(true, '🔒', 'DRM / ClearKey issue',
+        'Browser ClearKey support nahi kar raha ya key invalid hai. Chrome / Edge / Firefox (HTTPS par) try karo. Safari ClearKey support nahi karta.');
+    } else if (code === 1002 || code === 1003 || /HTTP|CORS|network/i.test(msg)) {
+      panel(true, '📡', 'Network / CORS error',
+        'Stream server block kar raha hai ya geo-restricted hai. Doosra server try karo ya HLS stream use karo.');
+    } else {
+      panel(true, '📡', 'Stream load nahi hua', (msg || 'Unknown error') + ' — doosra server try karo ya Retry.');
+    }
+  }
+}
+
+let lastFailAt = 0, lastFailIdx = -1;
+function onStreamFail(i) {
+  const now = Date.now();
+  if (i === lastFailIdx && now - lastFailAt < 1200) return;
+  lastFailIdx = i; lastFailAt = now;
+  failed.add(i);
+  renderStreams();
+  const auto = document.getElementById('pAuto').checked;
+  const next = cur.streams.findIndex((s, x) => x !== i && s.url && !failed.has(x));
+  if (auto && next >= 0) {
+    failCount++;
+    const delay = Math.min(1000 * Math.pow(2, failCount - 1), 8000);
+    toast(`⚡ Auto-switching in ${delay / 1000}s…`);
+    setTimeout(() => { if (cur && curStream === i) selectStream(next); }, delay);
+  } else {
+    failCount = 0;
+    panel(true, '📡', 'Stream load nahi ho saka', 'Server down ya geo-blocked ho sakta hai. Doosra server choose karo ya retry karo.');
+  }
+}
+
+document.getElementById('pRetry').onclick = () => { failed.delete(curStream); selectStream(curStream); };
+document.getElementById('pCopy').onclick = () => {
+  const s = cur?.streams[curStream];
+  if (s?.url) navigator.clipboard.writeText(s.url).then(() => toast('📋 Stream URL copied')).catch(() => toast('Copy fail'));
+};
+document.getElementById('pBack').onclick = () => closePlayer(false);
+
+function closePlayer(fromPop) {
+  P.classList.add('hidden');
+  cleanupPlayers();
+  if (!fromPop && pushedState) { closingViaBack = true; pushedState = false; history.back(); }
+  playerTrigger?.focus?.();
+  playerTrigger = null;
+}
+window.addEventListener('popstate', () => {
+  pushedState = false;
+  if (closingViaBack) { closingViaBack = false; return; }
+  if (!P.classList.contains('hidden')) closePlayer(true);
+});
+
+document.getElementById('pCenter').onclick = () => V.paused ? V.play() : V.pause();
+document.getElementById('pPlay').onclick = () => V.paused ? V.play() : V.pause();
+V.onplay = () => {
+  document.getElementById('pCenter').classList.add('hidden');
+  document.getElementById('pPlayIcon').innerHTML = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+};
+V.onpause = () => {
+  document.getElementById('pCenter').classList.remove('hidden');
+  document.getElementById('pPlayIcon').innerHTML = '<path d="M8 5v14l11-7z"/>';
+};
+V.onwaiting = () => document.getElementById('pBuffer').classList.remove('hidden');
+V.onplaying = () => { hideBuffer(); failCount = 0; };
+V.onerror = () => { if (curStream >= 0 && !hlsPlayer && !shakaPlayer) onStreamFail(curStream); };
+V.ontimeupdate = () => {
+  if (!V.duration || !isFinite(V.duration)) document.getElementById('pTime').textContent = '● LIVE';
+  else {
+    const f = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    document.getElementById('pTime').textContent = `${f(V.currentTime)} / ${f(V.duration)}`;
+  }
+};
+
+const volLS = readLS('atlas_vol', null);
+if (volLS !== null) V.volume = +volLS;
+document.getElementById('pVol').value = V.volume;
+document.getElementById('pVol').oninput = e => { V.volume = +e.target.value; V.muted = V.volume === 0; localStorage.setItem('atlas_vol', V.volume); };
+function syncMuteIcon() {
+  document.getElementById('pMuteIcon').innerHTML = V.muted
+    ? '<path d="M3 10v4h4l5 5V5L7 10H3z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2"/>'
+    : '<path d="M3 10v4h4l5 5V5L7 10H3z"/>';
+}
+document.getElementById('pMute').onclick = () => { V.muted = !V.muted; syncMuteIcon(); };
+V.onvolumechange = syncMuteIcon;
+syncMuteIcon();
+document.getElementById('pFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : P.requestFullscreen().catch(() => {}); };
+document.getElementById('pPip').onclick = async () => {
+  try { document.pictureInPictureElement ? await document.exitPictureInPicture() : await V.requestPictureInPicture(); }
+  catch (_) { toast('PiP supported nahi'); }
+};
+
+document.addEventListener('keydown', e => {
+  const isInput = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
+  if (P.classList.contains('hidden')) return;
+  if (e.key === 'Escape') closePlayer(false);
+  if (e.key === ' ' && !isInput) { e.preventDefault(); V.paused ? V.play() : V.pause(); }
+  if (e.key === 'm') document.getElementById('pMute').click();
+  if (e.key === 'f') document.getElementById('pFull').click();
+});
+
+/* Hook part 1 → part 2 */
+if (window.Atlas) window.Atlas.openPlayer = openPlayer;
+
+})();
+  
